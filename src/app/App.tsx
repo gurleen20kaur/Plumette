@@ -1,5 +1,9 @@
 function App() {
-  return <h1>Plumette</h1>
+  return (
+    <h1 text-3xl font-bold>
+      Plumette
+    </h1>
+  )
 }
 
 export default App
