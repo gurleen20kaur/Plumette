@@ -16,7 +16,7 @@ v0 known gotchas (handle these, don't rediscover them):
 - **Profile trigger:** the `on auth.users insert` function must be `security definer` with `set search_path = ''` and fully qualified names (`public.profiles`). If it fails, signup fails with the vague "Database error saving new user".
 - **Timezone at signup:** send it with `supabase.auth.signUp({ email, password, options: { data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } } })`; the trigger reads `new.raw_user_meta_data->>'timezone'`.
 - **Free projects pause** after ~7 days without activity. An unused staging project will be asleep; restore it from the dashboard.
-- **Node version:** pinned in `.nvmrc` (Node 22 LTS) so local and Vercel builds match.
+- **Node version:** Node 22 LTS. `.nvmrc` sets it locally (fnm). Vercel does **not** read `.nvmrc`; it uses `engines.node` in `package.json`. Keep the two in step.
 
 v0 is done when: the staging URL loads, I can sign up on my phone, confirm my email and land back in the app, sign in, sign out, my `profiles` row exists with my timezone, and updating `plan` through the API is rejected.
 
@@ -263,8 +263,8 @@ Click "Check Writing" (enabled at 30+ words)
 - Per-user daily check limit, custom SMTP, short privacy note, delete account working
 - Name/domain check for "Plumette" before buying a domain
 
-**After v1 works**
-- UI/styling library (e.g. Tailwind + shadcn/ui) and design tokens, after the mood board
+**UI and styling**
+- Further UI components (e.g. shadcn/ui) and design tokens: **v1**, after the mood board. Tailwind CSS itself is already installed (added in v0)
 
 ## 7. Later: payments (not v1)
 - Stripe checkout and webhooks set `profiles.plan` automatically instead of by hand.
