@@ -1,0 +1,3 @@
+# Store text files with LF and write them to disk with LF on every OS,
+# so Prettier, Vercel (Linux) and Windows all see the same line endings.
+* text=auto eol=lf
