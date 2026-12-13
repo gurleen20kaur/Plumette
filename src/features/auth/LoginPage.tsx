@@ -1,25 +1,66 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase.ts'
+import { hasErrors, validateAuthForm, type AuthMode } from './validation.ts'
 
-type Mode = 'signIn' | 'signUp'
+type TouchedFields = {
+  email: boolean
+  password: boolean
+  confirmPassword: boolean
+}
+
+const initialTouched: TouchedFields = {
+  email: false,
+  password: false,
+  confirmPassword: false,
+}
 
 export function LoginPage() {
-  const [mode, setMode] = useState<Mode>('signIn')
+  const [mode, setMode] = useState<AuthMode>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [touched, setTouched] = useState<TouchedFields>(initialTouched)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
+  const isSignIn = mode === 'signIn'
+  const fieldErrors = validateAuthForm(mode, {
+    email,
+    password,
+    confirmPassword,
+  })
+  const emailError = touched.email ? fieldErrors.email : undefined
+  const passwordError = touched.password ? fieldErrors.password : undefined
+  const confirmPasswordError =
+    !isSignIn && touched.confirmPassword
+      ? fieldErrors.confirmPassword
+      : undefined
+
+  function markTouched(field: keyof TouchedFields) {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }))
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault() // stop the browser reloading the page
-    setIsSubmitting(true)
     setError(null)
     setMessage(null)
+    setTouched({
+      email: true,
+      password: true,
+      confirmPassword: !isSignIn,
+    })
 
-    if (mode === 'signIn') {
+    if (hasErrors(fieldErrors)) {
+      return
+    }
+
+    setIsSubmitting(true)
+    const trimmedEmail = email.trim()
+
+    if (isSignIn) {
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: trimmedEmail,
         password,
       })
       // On success there's nothing to do here: the session changes,
@@ -27,7 +68,7 @@ export function LoginPage() {
       if (error) setError(error.message)
     } else {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: trimmedEmail,
         password,
         options: {
           // Read by the profiles trigger: new.raw_user_meta_data->>'timezone'
@@ -51,40 +92,80 @@ export function LoginPage() {
   }
 
   function switchMode() {
-    setMode(mode === 'signIn' ? 'signUp' : 'signIn')
+    setMode(isSignIn ? 'signUp' : 'signIn')
+    setConfirmPassword('')
+    setTouched(initialTouched)
     setError(null)
     setMessage(null)
   }
-
-  const isSignIn = mode === 'signIn'
 
   return (
     <main>
       <h1>Plumette</h1>
       <h2>{isSignIn ? 'Sign in' : 'Create account'}</h2>
 
-      <form onSubmit={handleSubmit}>
+      {/* noValidate disables native browser tooltips so errors only show via React state */}
+      <form onSubmit={handleSubmit} noValidate>
         <label>
           Email
           <input
             type="email"
             autoComplete="email"
-            required
+            aria-invalid={Boolean(emailError)}
+            aria-describedby={emailError ? 'email-error' : undefined}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => markTouched('email')}
           />
         </label>
+        {emailError && (
+          <p id="email-error" role="alert">
+            {emailError}
+          </p>
+        )}
+
         <label>
           Password
           <input
             type="password"
             autoComplete={isSignIn ? 'current-password' : 'new-password'}
-            required
-            minLength={6}
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby={passwordError ? 'password-error' : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            onBlur={() => markTouched('password')}
           />
         </label>
+        {passwordError && (
+          <p id="password-error" role="alert">
+            {passwordError}
+          </p>
+        )}
+
+        {!isSignIn && (
+          <>
+            <label>
+              Confirm password
+              <input
+                type="password"
+                autoComplete="new-password"
+                aria-invalid={Boolean(confirmPasswordError)}
+                aria-describedby={
+                  confirmPasswordError ? 'confirm-password-error' : undefined
+                }
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onBlur={() => markTouched('confirmPassword')}
+              />
+            </label>
+            {confirmPasswordError && (
+              <p id="confirm-password-error" role="alert">
+                {confirmPasswordError}
+              </p>
+            )}
+          </>
+        )}
+
         <button type="submit" disabled={isSubmitting}>
           {isSignIn ? 'Sign in' : 'Create account'}
         </button>

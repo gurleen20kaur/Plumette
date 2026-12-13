@@ -65,7 +65,121 @@ describe('routing', () => {
   })
 })
 
+describe('sign in', () => {
+  it('does not show validation errors while typing before blur or submit', () => {
+    renderAt('/login', { session: null, isLoading: false })
+
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'not-an-email' },
+    })
+
+    expect(screen.queryByText('Enter a valid email address')).toBeNull()
+  })
+
+  it('shows errors on blur when fields are incomplete or invalid', () => {
+    renderAt('/login', { session: null, isLoading: false })
+
+    const emailInput = screen.getByLabelText('Email')
+    fireEvent.change(emailInput, { target: { value: 'learner' } })
+    fireEvent.blur(emailInput)
+
+    expect(screen.getByText('Enter a valid email address')).toBeTruthy()
+
+    const passwordInput = screen.getByLabelText('Password')
+    fireEvent.blur(passwordInput)
+
+    expect(screen.getByText('Password is required')).toBeTruthy()
+  })
+
+  it('blocks submit when fields are incomplete and does not call signInWithPassword', () => {
+    renderAt('/login', { session: null, isLoading: false })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(screen.getByText('Email is required')).toBeTruthy()
+    expect(screen.getByText('Password is required')).toBeTruthy()
+    expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled()
+  })
+
+  it('shows the server error when the password is wrong', async () => {
+    vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: 'Invalid login credentials' } as never,
+    })
+    renderAt('/login', { session: null, isLoading: false })
+
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'learner@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'wrongpass' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByText('Invalid login credentials')).toBeTruthy()
+  })
+})
+
 describe('sign up', () => {
+  it('shows confirm password only in sign-up mode', () => {
+    renderAt('/login', { session: null, isLoading: false })
+
+    expect(screen.queryByLabelText('Confirm password')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+    expect(screen.getByLabelText('Confirm password')).toBeTruthy()
+  })
+
+  it.each(['Ab123', 'Secret', 'secret123'])(
+    'rejects weak password %s on blur and submit',
+    (weakPassword) => {
+      renderAt('/login', { session: null, isLoading: false })
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /create an account/i }),
+      )
+      fireEvent.change(screen.getByLabelText('Email'), {
+        target: { value: 'learner@example.com' },
+      })
+      const passwordInput = screen.getByLabelText('Password')
+      fireEvent.change(passwordInput, { target: { value: weakPassword } })
+      fireEvent.blur(passwordInput)
+
+      expect(
+        screen.getByText(
+          'Password must be at least 6 characters and include a number and a capital letter',
+        ),
+      ).toBeTruthy()
+
+      fireEvent.change(screen.getByLabelText('Confirm password'), {
+        target: { value: weakPassword },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+      expect(supabase.auth.signUp).not.toHaveBeenCalled()
+    },
+  )
+
+  it('requires confirm password to match password', () => {
+    renderAt('/login', { session: null, isLoading: false })
+
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'learner@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Secret123' },
+    })
+    const confirmInput = screen.getByLabelText('Confirm password')
+    fireEvent.change(confirmInput, { target: { value: 'Secret456' } })
+    fireEvent.blur(confirmInput)
+
+    expect(screen.getByText('Passwords do not match')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(supabase.auth.signUp).not.toHaveBeenCalled()
+  })
+
   it('sends the timezone and asks the user to confirm their email', async () => {
     vi.mocked(supabase.auth.signUp).mockResolvedValue({
       data: { user: null, session: null },
@@ -78,7 +192,10 @@ describe('sign up', () => {
       target: { value: 'learner@example.com' },
     })
     fireEvent.change(screen.getByLabelText('Password'), {
-      target: { value: 'secret123' },
+      target: { value: 'Secret123' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'Secret123' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
