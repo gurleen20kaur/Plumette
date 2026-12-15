@@ -57,12 +57,19 @@ I am building this to **become a better engineer who uses AI as a tool**, not to
 npm run dev       # local dev server
 npm run lint      # ESLint
 npm run format    # Prettier
-npm run test      # Vitest
-supabase link --project-ref <ref>   # once: connect CLI to plumette-staging
-supabase migration new <name>      # create a migration file
-supabase db push                   # apply migrations to staging (after I review the SQL)
-supabase start                     # local Supabase, needs Docker (optional)
-supabase functions serve           # local edge functions, needs Docker (from Story 2)
+npm run test      # Vitest, watch mode
+npm run test:run  # Vitest, run once
+
+# Supabase CLI is a dev dependency, so always run it with npx.
+# It targets the LOCAL stack by default: pass --remote for staging,
+# and check the "Target: plumette-staging" line before confirming.
+npx supabase login                            # once per machine
+npx supabase link --project-ref <ref>         # once per clone: connect CLI to plumette-staging
+npx supabase migration new <name>             # create a migration file
+npx supabase db push --remote                 # apply migrations to staging (after I review the SQL)
+npx supabase migration list --remote          # check local and remote match
+npx supabase start                            # local Supabase, needs Docker (optional)
+npx supabase functions serve                  # local edge functions, needs Docker (from Story 2)
 ```
 
 ## Custom slash commands

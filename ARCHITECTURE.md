@@ -64,7 +64,8 @@ local DB  Supabase CLI + Docker (optional now, needed to test edge functions fro
 prod      later: a NEW Supabase project + custom domain, built from the same migrations
 ```
 - The schema lives **only** in `supabase/migrations/` (in git). Never change the schema by clicking in the dashboard: prod is rebuilt by replaying these files, so anything not in a migration is lost.
-- Workflow: `supabase migration new <name>` → write SQL → review → `supabase db push` to staging.
+- Workflow: `npx supabase migration new <name>` → write SQL → review → `npx supabase db push --remote` to staging → `npx supabase migration list --remote` to confirm. The CLI targets the local stack unless given `--remote`, so always check its `Target:` line.
+- **Never edit a migration that has been pushed.** Supabase records it as applied and won't rerun it, so the edit would exist only in git and staging/prod would drift. Change it with a new migration instead.
 - Staging data is mine and can be exported with SQL. It is not migrated to prod automatically.
 - Env vars: the frontend gets only `VITE_SUPABASE_URL` and the anon/publishable key (set in `.env.local` and in Vercel). The service-role key and `ANTHROPIC_API_KEY` exist only as Supabase secrets.
 
