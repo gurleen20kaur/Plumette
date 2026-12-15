@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [v0, main]
+
+# One run per branch at a time. A newer push cancels an older PR run,
+# but never a run on v0/main, which may be in the middle of a migration.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Least privilege: the jobs only need to read the code.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, format, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc # the same Node 22 as local and Vercel
+          cache: npm
+
+      # npm ci installs exactly what package-lock.json says, or fails.
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test:run
+      # Also type-checks (tsc -b). Needs no env vars: they're only read at runtime.
+      - run: npm run build
+
+  migrate:
+    name: Push migrations to staging
+    # Only after the checks pass, and only for merges/pushes, never for PRs.
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Secrets live in the "staging" environment, not repo-wide.
+    environment: staging
+    # Never let two migration runs hit the database at once.
+    concurrency:
+      group: supabase-staging
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Logged first, so the run shows exactly what is about to be applied.
+      - name: Show pending migrations
+        run: >-
+          npx supabase db push
+          --remote="$SUPABASE_PROJECT_REF"
+          --password "$SUPABASE_DB_PASSWORD"
+          --dry-run --yes
+
+      # Applies only migrations staging hasn't seen; does nothing if none are new.
+      - name: Apply migrations
+        run: >-
+          npx supabase db push
+          --remote="$SUPABASE_PROJECT_REF"
+          --password "$SUPABASE_DB_PASSWORD"
+          --yes
