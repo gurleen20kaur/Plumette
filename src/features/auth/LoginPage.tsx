@@ -19,6 +19,8 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [touched, setTouched] = useState<TouchedFields>(initialTouched)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -93,7 +95,12 @@ export function LoginPage() {
 
   function switchMode() {
     setMode(isSignIn ? 'signUp' : 'signIn')
+    // Each form starts clean: nothing typed for one carries into the other.
+    setEmail('')
+    setPassword('')
     setConfirmPassword('')
+    setShowPassword(false)
+    setShowConfirmPassword(false)
     setTouched(initialTouched)
     setError(null)
     setMessage(null)
@@ -127,7 +134,7 @@ export function LoginPage() {
         <label>
           Password
           <input
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete={isSignIn ? 'current-password' : 'new-password'}
             aria-invalid={Boolean(passwordError)}
             aria-describedby={passwordError ? 'password-error' : undefined}
@@ -136,6 +143,15 @@ export function LoginPage() {
             onBlur={() => markTouched('password')}
           />
         </label>
+        {/* Outside the <label>, so "Show" isn't part of the field's accessible name */}
+        <button
+          type="button"
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          aria-pressed={showPassword}
+          onClick={() => setShowPassword((shown) => !shown)}
+        >
+          {showPassword ? 'Hide' : 'Show'}
+        </button>
         {passwordError && (
           <p id="password-error" role="alert">
             {passwordError}
@@ -147,7 +163,7 @@ export function LoginPage() {
             <label>
               Confirm password
               <input
-                type="password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 aria-invalid={Boolean(confirmPasswordError)}
                 aria-describedby={
@@ -158,6 +174,18 @@ export function LoginPage() {
                 onBlur={() => markTouched('confirmPassword')}
               />
             </label>
+            <button
+              type="button"
+              aria-label={
+                showConfirmPassword
+                  ? 'Hide confirm password'
+                  : 'Show confirm password'
+              }
+              aria-pressed={showConfirmPassword}
+              onClick={() => setShowConfirmPassword((shown) => !shown)}
+            >
+              {showConfirmPassword ? 'Hide' : 'Show'}
+            </button>
             {confirmPasswordError && (
               <p id="confirm-password-error" role="alert">
                 {confirmPasswordError}

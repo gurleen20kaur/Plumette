@@ -120,6 +120,116 @@ describe('sign in', () => {
   })
 })
 
+describe('show/hide password', () => {
+  it('reveals and re-hides the password when its toggle is clicked', () => {
+    renderAt('/login', { session: null, isLoading: false })
+    const passwordInput = screen.getByLabelText('Password')
+    expect(passwordInput.getAttribute('type')).toBe('password')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+
+    expect(passwordInput.getAttribute('type')).toBe('text')
+    const hideButton = screen.getByRole('button', { name: 'Hide password' })
+    expect(hideButton.getAttribute('aria-pressed')).toBe('true')
+    expect(hideButton.textContent).toBe('Hide')
+
+    fireEvent.click(hideButton)
+
+    expect(passwordInput.getAttribute('type')).toBe('password')
+    const showButton = screen.getByRole('button', { name: 'Show password' })
+    expect(showButton.getAttribute('aria-pressed')).toBe('false')
+    expect(showButton.textContent).toBe('Show')
+  })
+
+  it('toggles password and confirm password independently', () => {
+    renderAt('/login', { session: null, isLoading: false })
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+    const passwordInput = screen.getByLabelText('Password')
+    const confirmInput = screen.getByLabelText('Confirm password')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+
+    expect(passwordInput.getAttribute('type')).toBe('text')
+    expect(confirmInput.getAttribute('type')).toBe('password')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show confirm password' }),
+    )
+
+    expect(passwordInput.getAttribute('type')).toBe('text')
+    expect(confirmInput.getAttribute('type')).toBe('text')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+
+    expect(passwordInput.getAttribute('type')).toBe('password')
+    expect(confirmInput.getAttribute('type')).toBe('text')
+  })
+})
+
+describe('switching between sign in and create account', () => {
+  it('clears email, password and confirm password when switching modes', () => {
+    renderAt('/login', { session: null, isLoading: false })
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'learner@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Secret123' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'Secret123' },
+    })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /already have an account/i }),
+    )
+
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe(
+      '',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe(
+      '',
+    )
+    expect(
+      (screen.getByLabelText('Confirm password') as HTMLInputElement).value,
+    ).toBe('')
+  })
+
+  it('hides revealed passwords again when switching modes', () => {
+    renderAt('/login', { session: null, isLoading: false })
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show confirm password' }),
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /already have an account/i }),
+    )
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe(
+      'password',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /create an account/i }))
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe(
+      'password',
+    )
+    expect(screen.getByLabelText('Confirm password').getAttribute('type')).toBe(
+      'password',
+    )
+    expect(
+      screen
+        .getByRole('button', { name: 'Show password' })
+        .getAttribute('aria-pressed'),
+    ).toBe('false')
+  })
+})
+
 describe('sign up', () => {
   it('shows confirm password only in sign-up mode', () => {
     renderAt('/login', { session: null, isLoading: false })
