@@ -2,7 +2,7 @@
 
 Handoff for Claude Code. Plumette is a French journaling app for learners: write in French, run **Check writing**, get colour-coded corrections.
 
-**Source of truth.** `Plumette UI design.pdf` (repo root, one board per screen/state) wins for anything visual (spacing, copy, layout); this file gives the exact tokens a picture can't. `CLAUDE.md` wins for behaviour and correction categories. If they disagree, stop and ask Gurleen. Build from the drafts; do not restyle.
+**Source of truth.** `Plumette UI design.pdf` (in this `Design/` folder, one board per screen/state) wins for anything visual (spacing, copy, layout); this file gives the exact tokens a picture can't. `CLAUDE.md` wins for behaviour and correction categories. If they disagree, stop and ask Gurleen. Build from the drafts; do not restyle.
 
 **Stack.** React + TypeScript + Vite + Supabase, TipTap editor, Tailwind, shadcn/Radix, Lucide icons. The project uses **Tailwind v4**, which has no `tailwind.config`: implement the tokens below in an `@theme` block in `src/index.css`. Each `@theme` variable becomes both a CSS variable and a utility class (see §8). Keep simple features simple, change only what each task names.
 
@@ -64,7 +64,7 @@ Subtypes shown on cards: Agreement, Word order, Gender (Grammar); Typo, Accent (
 
 ### Paper texture
 
-`paper-crumple.jpg` (tileable 1024px grayscale JPEG, exported from the design canvas; not in the repo yet). Put it at `public/textures/paper-crumple.jpg`:
+A crumpled-paper photo downloaded from the web: **seamless/tileable**, grayscale (or desaturate it), about 1024px, JPEG, with a licence that allows use in an app (e.g. CC0). Save it as `public/textures/paper-crumple.jpg` (not in the repo yet):
 
 ```css
 .paper {
@@ -95,16 +95,16 @@ Apply to the app root on every view (including auth).
 
 | Route | Board | What it shows |
 |---|---|---|
-| `/auth` | `Auth.dc.html` | Card over a blurred editor. Toggle Sign up / Sign in. Email, password (hint "At least 8 characters."), primary CTA "Create account" / "Sign in". Privacy note: "Your entries are private. Only the text you choose to check is sent to the AI, and you can delete your account at any time." Terms and Privacy links. |
-| `/entries` | `Entries.dc.html` | Title, "New entry" button, search, chips All / Checked / Needs a check, rows with title, date, word count, excerpt, status pill, trash icon. Footer: "Checked entries keep their corrections until you edit them. Check writing needs 30 to 1,000 words." |
-| `/entries/:id` | `Main.dc.html` | The editor (below). |
-| `/corrections` | `Corrections.dc.html` | All-entries corrections. |
-| `/vocab` | `Vocab.dc.html` | Table: Mistake → Correction, Type pill, From entry link, Saved date, remove. Empty state "Aucun mot ici pour l’instant." |
-| `/profile` | `Profile.dc.html` | Avatar initial, display name (editable), email (read-only), timezone select, Free plan card + "Upgrade to Pro", Save changes. |
-| `/settings` | `Settings.dc.html` | Writing (autosave default, text size, accent keyboard), Account (email, password reset link), Privacy, Sign out, Delete account (confirm dialog). |
-| (reference) | `Style.dc.html` | Type, palette, underline legend. |
+| `/auth` | `Auth` | Card over a blurred editor. Toggle Sign up / Sign in. Email, password (hint "At least 8 characters."), primary CTA "Create account" / "Sign in". Privacy note: "Your entries are private. Only the text you choose to check is sent to the AI, and you can delete your account at any time." Terms and Privacy links. |
+| `/entries` | `Entries` | Title, "New entry" button, search, chips All / Checked / Needs a check, rows with title, date, word count, excerpt, status pill, trash icon. Footer: "Checked entries keep their corrections until you edit them. Check writing needs 30 to 1,000 words." |
+| `/entries/:id` | `Main` | The editor (below). |
+| `/corrections` | `Corrections` | All-entries corrections. |
+| `/vocab` | `Vocab` | Table: Mistake → Correction, Type pill, From entry link, Saved date, remove. Empty state "Aucun mot ici pour l’instant." |
+| `/profile` | `Profile` | Avatar initial, display name (editable), email (read-only), timezone select, Free plan card + "Upgrade to Pro", Save changes. |
+| `/settings` | `Settings` | Writing (autosave default, text size, accent keyboard), Account (email, password reset link), Privacy, Sign out, Delete account (confirm dialog). |
+| (reference) | `Style` | Type, palette, underline legend. |
 
-### Editor (`Main.dc.html`)
+### Editor (`Main`)
 
 - Title (Lora 28px) + date "mardi 15 décembre 2026" aligned right, hairline below.
 - TipTap body, Lora 1.125rem/1.75, 65ch, on ruled lines, caret in oxblood.
@@ -174,7 +174,7 @@ Sample correction data used in the drafts (use as seed/fixtures):
 
 ## 9. File map and verification
 
-`Plumette UI design.pdf` (repo root) holds every board; the board names in §4 and §5 come from the original `.dc.html` drafts. The original canvas is still at https://claude.ai/artifact/En4ZWUxuWPsVg6SsjcoVqL. The `.dc.html` sources and `paper-crumple.jpg` are not in the repo.
+`Design/Plumette UI design.pdf` (next to this file) holds every board (named as in §4 and §5). The original canvas is still at https://claude.ai/artifact/En4ZWUxuWPsVg6SsjcoVqL. The paper texture lives at `public/textures/paper-crumple.jpg` (see §2).
 
 Before calling any screen done, check it against its draft at the same width (1440 desktop, 390 phone):
 1. Colours, fonts and sizes match section 2.
