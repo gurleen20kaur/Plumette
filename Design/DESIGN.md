@@ -64,14 +64,16 @@ Subtypes shown on cards: Agreement, Word order, Gender (Grammar); Typo, Accent (
 
 ### Paper texture
 
-A crumpled-paper photo downloaded from the web: **seamless/tileable**, grayscale (or desaturate it), about 1024px, JPEG, with a licence that allows use in an app (e.g. CC0). Save it as `public/textures/paper-crumple.jpg` (not in the repo yet):
+A crumpled-paper photo downloaded from the web: **seamless/tileable**, grayscale (or desaturate it), about 1024px, JPEG, with a licence that allows use in an app (e.g. CC0). It lives at `public/Paper-crumble.jpg` (served as `/Paper-crumble.jpg`) and is applied to `body` in `src/index.css`:
 
 ```css
 .paper {
-  background-color: #FFF3DE;
-  background-image: url('/textures/paper-crumple.jpg');
-  background-size: 760px 760px;
+  /* grayscale photo (texturelabs.org) multiplied by a solid beige */
+  background-color: #f0dfc0;
+  background-image: url('/Paper-crumble.jpg');
   background-blend-mode: multiply;
+  background-size: cover; /* not seamless: one copy, no tiling */
+  background-attachment: fixed;
 }
 ```
 
@@ -175,7 +177,7 @@ Sample correction data used in the drafts (use as seed/fixtures):
 
 ## 9. File map and verification
 
-`Design/Plumette UI design.pdf` (next to this file) holds every board (named as in §4 and §5). The original canvas is still at https://claude.ai/artifact/En4ZWUxuWPsVg6SsjcoVqL. The paper texture lives at `public/textures/paper-crumple.jpg` (see §2).
+`Design/Plumette UI design.pdf` (next to this file) holds every board (named as in §4 and §5). The original canvas is still at https://claude.ai/artifact/En4ZWUxuWPsVg6SsjcoVqL. The paper texture lives at `public/Paper-crumble.jpg` (see §2).
 
 Before calling any screen done, check it against its draft at the same width (1440 desktop, 390 phone):
 1. Colours, fonts and sizes match section 2.
