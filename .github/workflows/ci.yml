@@ -6,7 +6,7 @@ on:
     branches: [main, 'v*']
 
 # One run per branch at a time. A newer push cancels an older PR run,
-# but never a run on v0/main, which may be in the middle of a migration.
+# but never a run on main or a v* branch, which may be mid-migration.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -47,10 +47,10 @@ jobs:
     concurrency:
       group: supabase-staging
       cancel-in-progress: false
+    # GitHub runners are IPv4-only and Supabase's direct DB host is IPv6-only,
+    # so connect through the session pooler (port 5432). The password is in the URL.
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@v5
 
@@ -65,14 +65,12 @@ jobs:
       - name: Show pending migrations
         run: >-
           npx supabase db push
-          --remote="$SUPABASE_PROJECT_REF"
-          --password "$SUPABASE_DB_PASSWORD"
+          --remote="$SUPABASE_DB_URL"
           --dry-run --yes
 
       # Applies only migrations staging hasn't seen; does nothing if none are new.
       - name: Apply migrations
         run: >-
           npx supabase db push
-          --remote="$SUPABASE_PROJECT_REF"
-          --password "$SUPABASE_DB_PASSWORD"
+          --remote="$SUPABASE_DB_URL"
           --yes
