@@ -1,3 +1,22 @@
+# Plumette
+
+A French journaling app for learners. See `ARCHITECTURE.md` for the full design.
+
+## CI/CD
+
+GitHub Actions (`.github/workflows/ci.yml`):
+
+- **Every pull request:** lint, format check, tests, build.
+- **Push to `main` or any `v*` branch:** the same checks, then pending migrations are pushed to the Supabase staging project.
+
+**Gotcha: IPv4 vs IPv6.** GitHub's runners only support IPv4, but Supabase's direct database host is IPv6-only, so the migrate job can't reach it. It connects through Supabase's **session pooler** instead (port 5432, not the transaction pooler on 6543). The full URL, password included, is the only secret in the `staging` environment: `SUPABASE_DB_URL`.
+
+**Gotcha: re-runs use the old workflow.** "Re-run failed jobs" replays the workflow file from that old commit. To test a fix, push a new commit.
+
+**Gotcha: Vercel env vars are baked in at build time.** After changing a `VITE_` variable in Vercel, redeploy, or the site keeps the old value.
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
