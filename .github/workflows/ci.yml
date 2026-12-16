@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [v0, main]
+    branches: [main]
 
 # One run per branch at a time. A newer push cancels an older PR run,
 # but never a run on v0/main, which may be in the middle of a migration.
