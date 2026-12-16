@@ -85,7 +85,7 @@ Apply to the app root on every view (including auth).
 - Active tab: sheet colour, 61px wide, overlaps the sheet edge; inactive 52px wide, own colour, slight offset shadow.
 - Editor page: sheet (journal) on the left, **right panel** (360-400px) with segmented tabs **Corrections (n)** | **Assistant**.
 
-**Phone (390 × 844).** Vertical tabs **stay on the left**, narrower (32-38px wide). The right panel becomes a **bottom sheet** (470px tall, radius 22px top, grabber, close button) that opens over a dimmed editor when the user taps a correction mark or the Corrections control. Accent keys become a horizontal scroll row. Save entry / Check writing sit side by side. Tablet falls between: keep the sidebar left, let the panel stack below the sheet.
+**Phone (390 × 844).** Vertical tabs **stay on the left**, narrower (32-38px wide). The right panel becomes a **bottom sheet** (470px tall, radius 22px top, grabber, close button) that opens over a dimmed editor when the user taps a correction underline or the Corrections control. Accent keys become a horizontal scroll row. Save entry / Check writing sit side by side. Tablet falls between: keep the sidebar left, let the panel stack below the sheet.
 
 **Two Corrections views (keep both):**
 1. **Sidebar "Corrections" page:** latest checks of all entries, 3-column card grid, filter chips (All / Grammar / Spelling / Phrasing), each card links back to its entry. Entries edited after their last check are hidden from the list, with a yellow banner and a **Check it again** button.
@@ -108,7 +108,7 @@ Apply to the app root on every view (including auth).
 
 - Title (Lora 28px) + date "mardi 15 décembre 2026" aligned right, hairline below.
 - TipTap body, Lora 1.125rem/1.75, 65ch, on ruled lines, caret in oxblood.
-- Correction marks: 2px underline in category colour, 5px offset; on select, tinted background. Clicking a mark selects its card, clicking a card highlights its mark.
+- Correction underlines (TipTap decorations, see §8): 2px underline in category colour, 5px offset; on select, tinted background. Clicking an underline selects its card, clicking a card highlights its underline.
 - Footer: word count ("**65** words"), status ("Saved just now" / "Unsaved changes"), **Autosave** switch; Accents grid; **Save entry** (secondary) and **Check writing** (primary) stacked, 176px wide.
 - Right panel: segmented tabs, legend chips (Grammar 2, Spelling 1, Phrasing 2), heading "Five things to look at", cards. Selected card: 2px category-colour border, shows type label, explanation, italic example, **Save to vocab** (turns into "Already saved" when the word is in vocab). Footnote: "Free plan · explanations for the first 5 corrections per check. Go Pro for unlimited."
 - Assistant tab: mock chat labelled "Coming after v1". Not functional in v1.
@@ -158,8 +158,9 @@ Sample correction data used in the drafts (use as seed/fixtures):
 ## 8. Implementation mapping
 
 - **Icons (Lucide):** quill → `Feather`; new entry / check writing → `PenLine`; save entry → `Bookmark`; delete → `Trash2`; search → `Search`; close → `X`; error → `CircleAlert`; success → `Check`; spinner → `Loader2` (spin).
-- **shadcn:** Button (variants primary / secondary / destructive), Input, Select, Switch, Dialog, Tabs (right panel), Badge (pills/chips), Toggle Group (text size).
-- **TipTap:** custom Mark `correction` with attrs `id`, `category`; decorate from the check response; strip marks on edit and mark entry stale.
+- **shadcn/ui + Radix:** Button (variants primary / secondary / destructive), Input, Select, Switch, Dialog, Popover, Tooltip, Tabs (right panel), Badge (pills/chips), Toggle Group (text size). shadcn copies each component's code into the repo, so it is ours to edit and restyle with the tokens below.
+- **tweakcn:** visual editor for the shadcn theme. Use it only to preview; the token values in §2 stay the source of truth.
+- **TipTap:** correction underlines are **decorations** (a ProseMirror plugin), not a Mark, so they are never saved into the entry body. They are built from the entry's rows in `corrections` (each needs its text position) every time the entry opens. The `corrections` table is the only source of truth. Editing the entry marks it stale and removes the decorations (§6).
 - **Tailwind v4 (`@theme` in `src/index.css`):** the variable's namespace decides the utility it creates. Colour tokens as `--color-plumette-*` (e.g. `--color-plumette-oxblood: #7B2D26;` → `bg-plumette-oxblood`, `text-plumette-oxblood`), fonts `--font-serif` = Lora and `--font-sans` = DM Sans (→ `font-serif`, `font-sans`), shadows `--shadow-press` (3px hard) and `--shadow-sheet` (stacked pages) (→ `shadow-press`, `shadow-sheet`).
   ```css
   @import 'tailwindcss';

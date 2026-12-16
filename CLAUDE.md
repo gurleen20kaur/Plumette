@@ -2,7 +2,7 @@
 
 A French journaling app for learners. Users write private entries, click **Check Writing**, and get colour-coded corrections they can save to a vocab list. Full design: see `ARCHITECTURE.md`.
 
-**Current phase: v0 (walking skeleton).** Read the v0 section and its gotchas in `ARCHITECTURE.md` before proposing anything. I update this line when a phase ends.
+**Current phase: v1 user stories (v0 walking skeleton is done).** Read the user stories and open questions in `ARCHITECTURE.md` before proposing anything. For anything visual, follow `Design/DESIGN.md` and `Design/Plumette UI design.pdf`. I update this line when a phase ends.
 
 ## My #1 goal: learn, not just ship
 
@@ -29,6 +29,7 @@ I am building this to **become a better engineer who uses AI as a tool**, not to
 - React + TypeScript + Vite
 - Supabase: Auth (email + password), Postgres with Row Level Security, Edge Functions (Deno)
 - Claude API, called **only** from an edge function (API key never in the frontend)
+- TipTap editor; correction underlines are decorations built from the `corrections` table (never saved into the entry)
 - Radix Popover for correction pop-ups (hover on desktop, tap on mobile)
 - Vercel for hosting
 - ESLint + Prettier, Vitest
