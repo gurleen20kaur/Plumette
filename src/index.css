@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Added by shadcn init: animation utilities and shadcn's base helpers. */
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 /*
  * Design tokens from Design/DESIGN.md §2. This block is the only place they
@@ -60,6 +63,61 @@
 }
 
 /*
+ * shadcn layer. shadcn components use generic names (bg-primary, border-input,
+ * ring…). These lines only POINT those names at the Plumette tokens above, so
+ * every shadcn component we add later already looks like Plumette.
+ * Change a colour in @theme above, never here.
+ * No dark mode: the design has none.
+ */
+:root {
+  --background: var(--color-plumette-sheet);
+  --foreground: var(--color-plumette-ink);
+  --card: var(--color-plumette-raised);
+  --card-foreground: var(--color-plumette-ink);
+  --popover: var(--color-plumette-raised);
+  --popover-foreground: var(--color-plumette-ink);
+  --primary: var(--color-plumette-oxblood);
+  --primary-foreground: var(--color-plumette-button-text);
+  --secondary: var(--color-plumette-raised);
+  --secondary-foreground: var(--color-plumette-ink);
+  --muted: var(--color-plumette-track);
+  --muted-foreground: var(--color-plumette-muted);
+  --accent: var(--color-plumette-panel);
+  --accent-foreground: var(--color-plumette-ink);
+  --destructive: var(--color-plumette-destructive);
+  --border: rgba(42, 31, 23, 0.2);
+  --input: rgba(42, 31, 23, 0.3);
+  --ring: var(--color-plumette-oxblood);
+  --radius: 10px; /* buttons; cards and panels set their own radius */
+}
+
+/* Turns the pointers above into utilities: bg-primary, text-muted-foreground… */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/*
  * Every view (auth included) sits on the crumpled-paper desk.
  * The grayscale photo is multiplied by a solid beige: white areas take the
  * beige, and every crease keeps its full shadow, so the texture stays defined.
@@ -68,6 +126,9 @@
  * (cover + fixed) instead of tiled, which would show seams.
  */
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
   body {
     --paper-tint: #f0dfc0;
     background-color: var(--paper-tint);

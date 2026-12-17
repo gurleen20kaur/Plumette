@@ -257,6 +257,10 @@ Click "Check Writing" (enabled at 30+ words)
 - Anthropic monthly spend limit set **before the first API call**
 
 **Blocks Story 3 (pop-ups)**
+- **Decided: corrections open in a pop-up**, not in a side panel: hover on desktop, tap on phone, and reachable from the keyboard. The pop-up shows the category label, original → suggestion, explanation and **Save to vocab**. The right-hand panel holds only the Assistant (placeholder in v1), collapsed by default; collapsing it widens the editor. See `Design/DESIGN.md` §3-4.
+- **Decided: one saved list.** Saving a correction puts it in **vocab**; there is no separate starred-corrections list and no all-entries Corrections page in v1. Saving arbitrary words stays out of v1 (§1).
+- **Decided:** the check messages (word-limit hint, "Reading your entry…", "Parfait !", error card, legend counts, free-plan footnote) live in a **status strip under the editor**, inside the sheet (see `Design/DESIGN.md` §4).
+- Still open: where the collapsed Assistant lives on phone.
 - **Decided: underline accessibility.** One 2px solid underline in the category colour (5px offset), and every correction card carries a text label (Grammar / Spelling / Phrasing), so colour is never the only signal. Phrasing uses amber `#B45309` instead of yellow to pass contrast. See `Design/DESIGN.md` §2 and §7.
 
 **Blocks other users signing up**

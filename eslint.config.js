@@ -20,6 +20,15 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // shadcn components export helpers next to the component (e.g.
+    // buttonVariants) so other components can reuse them. Editing these
+    // files does a full page reload instead of a hot update; that's fine.
+    files: ['src/components/ui/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
   // Last, so it can switch off rules that would fight Prettier
   prettier,
 ])
