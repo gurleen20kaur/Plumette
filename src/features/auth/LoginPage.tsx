@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { Feather } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '../../lib/supabase.ts'
+import { AuthBackdrop } from './AuthBackdrop.tsx'
 import { hasErrors, validateAuthForm, type AuthMode } from './validation.ts'
 
 type TouchedFields = {
@@ -111,108 +113,129 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
-      <h1>Plumette</h1>
-      <h2>{isSignIn ? 'Sign in' : 'Create account'}</h2>
-
-      {/* noValidate disables native browser tooltips so errors only show via React state */}
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-        {/* Label + Input are siblings now, linked by htmlFor/id instead of nesting */}
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          autoComplete="email"
-          aria-invalid={Boolean(emailError)}
-          aria-describedby={emailError ? 'email-error' : undefined}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          onBlur={() => markTouched('email')}
-        />
-        {emailError && (
-          <p id="email-error" role="alert">
-            {emailError}
-          </p>
-        )}
-
-        <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          type={showPassword ? 'text' : 'password'}
-          autoComplete={isSignIn ? 'current-password' : 'new-password'}
-          aria-invalid={Boolean(passwordError)}
-          aria-describedby={passwordError ? 'password-error' : undefined}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          onBlur={() => markTouched('password')}
-        />
-        {/* Not inside the <Label>, so "Show" isn't part of the field's accessible name */}
-        <Button
-          type="button"
-          variant="ghost"
-          className="self-start"
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
-          aria-pressed={showPassword}
-          onClick={() => setShowPassword((shown) => !shown)}
-        >
-          {showPassword ? 'Hide' : 'Show'}
-        </Button>
-        {passwordError && (
-          <p id="password-error" role="alert">
-            {passwordError}
-          </p>
-        )}
-
-        {!isSignIn && (
-          <>
-            <Label htmlFor="confirm-password">Confirm password</Label>
-            <Input
-              id="confirm-password"
-              type={showConfirmPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              aria-invalid={Boolean(confirmPasswordError)}
-              aria-describedby={
-                confirmPasswordError ? 'confirm-password-error' : undefined
-              }
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              onBlur={() => markTouched('confirmPassword')}
+    <>
+      <AuthBackdrop />
+      {/* relative puts the card above the fixed backdrop */}
+      <main className="relative flex min-h-svh items-center justify-center p-6">
+        {/* The cream card: raised surface + stacked-page shadow, so text reads over the blur */}
+        <div className="flex w-full max-w-[420px] flex-col gap-4 rounded-2xl border border-plumette-ink/15 bg-plumette-raised px-8 py-9 shadow-sheet">
+          {/* Wordmark: Lora 28px (DESIGN.md page-title size) */}
+          <h1 className="flex items-center justify-center gap-2.5 font-serif text-[28px] leading-tight">
+            <Feather
+              aria-hidden="true"
+              className="size-5 text-plumette-oxblood"
             />
+            Plumette
+          </h1>
+          {/* Form title: Lora 500 24px (DESIGN.md modal-title size) */}
+          <h2 className="mt-4 font-serif text-2xl font-medium">
+            {isSignIn ? 'Sign in' : 'Create account'}
+          </h2>
+
+          {/* noValidate disables native browser tooltips so errors only show via React state */}
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col gap-3"
+          >
+            {/* Label + Input are siblings now, linked by htmlFor/id instead of nesting */}
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? 'email-error' : undefined}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => markTouched('email')}
+            />
+            {emailError && (
+              <p id="email-error" role="alert">
+                {emailError}
+              </p>
+            )}
+
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={isSignIn ? 'current-password' : 'new-password'}
+              aria-invalid={Boolean(passwordError)}
+              aria-describedby={passwordError ? 'password-error' : undefined}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onBlur={() => markTouched('password')}
+            />
+            {/* Not inside the <Label>, so "Show" isn't part of the field's accessible name */}
             <Button
               type="button"
               variant="ghost"
               className="self-start"
-              aria-label={
-                showConfirmPassword
-                  ? 'Hide confirm password'
-                  : 'Show confirm password'
-              }
-              aria-pressed={showConfirmPassword}
-              onClick={() => setShowConfirmPassword((shown) => !shown)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((shown) => !shown)}
             >
-              {showConfirmPassword ? 'Hide' : 'Show'}
+              {showPassword ? 'Hide' : 'Show'}
             </Button>
-            {confirmPasswordError && (
-              <p id="confirm-password-error" role="alert">
-                {confirmPasswordError}
+            {passwordError && (
+              <p id="password-error" role="alert">
+                {passwordError}
               </p>
             )}
-          </>
-        )}
 
-        <Button type="submit" disabled={isSubmitting}>
-          {isSignIn ? 'Sign in' : 'Create account'}
-        </Button>
-      </form>
+            {!isSignIn && (
+              <>
+                <Label htmlFor="confirm-password">Confirm password</Label>
+                <Input
+                  id="confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(confirmPasswordError)}
+                  aria-describedby={
+                    confirmPasswordError ? 'confirm-password-error' : undefined
+                  }
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onBlur={() => markTouched('confirmPassword')}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="self-start"
+                  aria-label={
+                    showConfirmPassword
+                      ? 'Hide confirm password'
+                      : 'Show confirm password'
+                  }
+                  aria-pressed={showConfirmPassword}
+                  onClick={() => setShowConfirmPassword((shown) => !shown)}
+                >
+                  {showConfirmPassword ? 'Hide' : 'Show'}
+                </Button>
+                {confirmPasswordError && (
+                  <p id="confirm-password-error" role="alert">
+                    {confirmPasswordError}
+                  </p>
+                )}
+              </>
+            )}
 
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+            <Button type="submit" disabled={isSubmitting}>
+              {isSignIn ? 'Sign in' : 'Create account'}
+            </Button>
+          </form>
 
-      <Button type="button" variant="ghost" onClick={switchMode}>
-        {isSignIn
-          ? 'New here? Create an account'
-          : 'Already have an account? Sign in'}
-      </Button>
-    </main>
+          {error && <p role="alert">{error}</p>}
+          {message && <p role="status">{message}</p>}
+
+          <Button type="button" variant="ghost" onClick={switchMode}>
+            {isSignIn
+              ? 'New here? Create an account'
+              : 'Already have an account? Sign in'}
+          </Button>
+        </div>
+      </main>
+    </>
   )
 }
