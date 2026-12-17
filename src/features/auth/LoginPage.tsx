@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { Feather } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -121,10 +120,9 @@ export function LoginPage() {
         <div className="flex w-full max-w-[420px] flex-col gap-4 rounded-2xl border border-plumette-ink/15 bg-plumette-raised px-8 py-9 shadow-sheet">
           {/* Wordmark: Lora 28px (DESIGN.md page-title size) */}
           <h1 className="flex items-center justify-center gap-2.5 font-serif text-[28px] leading-tight">
-            <Feather
-              aria-hidden="true"
-              className="size-5 text-plumette-oxblood"
-            />
+            {/* alt="" because the word "Plumette" right next to it already names it.
+                Files in public/ are served from the site root, and the name is case-sensitive on Vercel. */}
+            <img src="/Plumette-logo.svg" alt="" className="h-8 w-auto" />
             Plumette
           </h1>
           {/* Form title: Lora 500 24px (DESIGN.md modal-title size) */}
