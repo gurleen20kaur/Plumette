@@ -1,1 +1,142 @@
 @import 'tailwindcss';
+/* Added by shadcn init: animation utilities and shadcn's base helpers. */
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/*
+ * Design tokens from Design/DESIGN.md §2. This block is the only place they
+ * live. Tailwind v4 turns each variable into a CSS variable AND utilities:
+ *   --color-plumette-oxblood → bg-plumette-oxblood, text-plumette-oxblood…
+ *   --font-serif             → font-serif
+ *   --shadow-press           → shadow-press
+ */
+@theme {
+  /* Surfaces */
+  --color-plumette-desk: #fff3de;
+  --color-plumette-sheet: #fcf8ef;
+  --color-plumette-raised: #fffdf8;
+  --color-plumette-panel: #f7efdf;
+
+  /* Text */
+  --color-plumette-ink: #2a1f17;
+  --color-plumette-muted: #5a4a3a;
+  --color-plumette-date: #6b5a4a;
+  --color-plumette-button-text: #fff8ee;
+
+  /* Actions */
+  --color-plumette-oxblood: #7b2d26;
+  --color-plumette-oxblood-shadow: #4f1b17;
+  --color-plumette-destructive: #8a1c1c;
+  --color-plumette-destructive-shadow: #4f0f0f;
+  --color-plumette-switch-on: #3f6b45;
+  --color-plumette-disabled: #e6dcc8;
+  --color-plumette-track: #eadfcb;
+  --color-plumette-input-disabled: #efe4ce;
+
+  /* Sidebar tabs */
+  --color-tab-entries: #efe4ce;
+  --color-tab-corrections: #e9b7a5;
+  --color-tab-vocab: #bfcfae;
+  --color-tab-profile: #edd28a;
+  --color-tab-settings: #c3cfda;
+  --color-tab-assistant: #d8d0c2;
+
+  /* Correction categories (never colour alone: cards also carry a label) */
+  --color-grammar: #a52a2a;
+  --color-grammar-tint: #fce8e6;
+  --color-spelling: #2f6db5;
+  --color-spelling-tint: #e0e7ff;
+  --color-phrasing: #b45309;
+  --color-phrasing-tint: #fef3c7;
+
+  /* Type */
+  --font-serif: 'Lora', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+
+  /* Shadows: hard offsets like pressed keys, and the stacked-page sheet */
+  --shadow-press: 0 3px 0 #4f1b17;
+  --shadow-press-secondary: 0 3px 0 rgba(42, 31, 23, 0.28);
+  --shadow-press-destructive: 0 3px 0 #4f0f0f;
+  --shadow-sheet:
+    4px 4px 0 #f3ebda, 4px 4px 0 1px rgba(42, 31, 23, 0.16), 8px 8px 0 #ebe1cc,
+    8px 8px 0 1px rgba(42, 31, 23, 0.12), 0 18px 30px rgba(60, 40, 20, 0.14);
+}
+
+/*
+ * shadcn layer. shadcn components use generic names (bg-primary, border-input,
+ * ring…). These lines only POINT those names at the Plumette tokens above, so
+ * every shadcn component we add later already looks like Plumette.
+ * Change a colour in @theme above, never here.
+ * No dark mode: the design has none.
+ */
+:root {
+  --background: var(--color-plumette-sheet);
+  --foreground: var(--color-plumette-ink);
+  --card: var(--color-plumette-raised);
+  --card-foreground: var(--color-plumette-ink);
+  --popover: var(--color-plumette-raised);
+  --popover-foreground: var(--color-plumette-ink);
+  --primary: var(--color-plumette-oxblood);
+  --primary-foreground: var(--color-plumette-button-text);
+  --secondary: var(--color-plumette-raised);
+  --secondary-foreground: var(--color-plumette-ink);
+  --muted: var(--color-plumette-track);
+  --muted-foreground: var(--color-plumette-muted);
+  --accent: var(--color-plumette-panel);
+  --accent-foreground: var(--color-plumette-ink);
+  --destructive: var(--color-plumette-destructive);
+  --border: rgba(42, 31, 23, 0.2);
+  --input: rgba(42, 31, 23, 0.3);
+  --ring: var(--color-plumette-oxblood);
+  --radius: 10px; /* buttons; cards and panels set their own radius */
+}
+
+/* Turns the pointers above into utilities: bg-primary, text-muted-foreground… */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/*
+ * Every view (auth included) sits on the crumpled-paper desk.
+ * The grayscale photo is multiplied by a solid beige: white areas take the
+ * beige, and every crease keeps its full shadow, so the texture stays defined.
+ * --paper-tint is the only knob: darker beige = darker page.
+ * The photo isn't seamless, so it is stretched once over the viewport
+ * (cover + fixed) instead of tiled, which would show seams.
+ */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    --paper-tint: #f0dfc0;
+    background-color: var(--paper-tint);
+    background-image: url('/Paper-crumble.jpg');
+    background-blend-mode: multiply;
+    background-size: cover;
+    background-attachment: fixed;
+    color: var(--color-plumette-ink);
+    font-family: var(--font-sans);
+  }
+}

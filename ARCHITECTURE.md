@@ -322,9 +322,9 @@ Click "Check Writing" (enabled at 30+ words)
 ## 6. Open questions (grouped by what they block)
 
 **Story 1 (entries)**
-- **Decided:** Story 1 ships in two parts. **1a:** plain textarea + **Save button** (no autosave). **1b (next session):** autosave replaces the button.
+- **Decided:** Story 1 ships in two parts. **1a:** TipTap editor (straight away, no plain-textarea step) + **Save button** (no autosave). **1b (next session):** autosave replaces the button.
 - Still open for 1b: debounce length (~1.5s after typing stops?), create the entry row on "New entry" or on first keystroke, how to flush unsaved text when the tab closes, and the "Saving… / Saved / Couldn't save" indicator
-- Editor library (TipTap or a plain textarea with an overlay): a plain textarea is enough for 1a; decide before Story 2's underlines
+- **Decided:** editor library is **TipTap**. Underlines are **decorations**, not a saved mark: built from the entry's `corrections` rows every time the entry is shown (and while typing) by matching each correction's `context` sentence in the current text — positions are recomputed, never stored (§4). The `corrections` table is the only source of truth. When an edit makes the check stale, underlines whose `context` sentence is unchanged stay and edited sentences lose their underline, with a "Text changed, check again" note (§3, `Design/DESIGN.md` §8).
 
 **Blocks Story 2 (check)**
 - **Decided:** matching runs in the browser every time the entry is shown (positions recomputed, never stored), and once in the edge function to validate (§4). Still open: how the browser (Vite) and the edge function (Deno) share one matching module, so the two can't drift apart
@@ -336,14 +336,18 @@ Click "Check Writing" (enabled at 30+ words)
 - Check word limit per plan: idea is `free` up to 1000 words, `pro` higher. Pro still needs a ceiling (unbounded = unbounded AI cost); the 20,000-character save cap (~3,000 words) is one option. Not decided; v1 currently uses 1000 for everyone
 
 **Blocks Story 3 (pop-ups)**
-- **Underline accessibility:** colour alone fails for colourblind users and yellow is hard to see. Options: different underline styles per category (solid / dotted / wavy) plus the category label in the pop-up
+- **Decided: corrections open in a pop-up**, not in a side panel: hover on desktop, tap on phone, and reachable from the keyboard. The pop-up shows the category label, original → suggestion, explanation and **Save to vocab**. The right-hand panel holds only the Assistant (placeholder in v1), collapsed by default; collapsing it widens the editor. See `Design/DESIGN.md` §3-4.
+- **Decided: one saved list.** Saving a correction puts it in **vocab**; there is no separate starred-corrections list and no all-entries Corrections page in v1. Saving arbitrary words stays out of v1 (§1).
+- **Decided:** the check messages (word-limit hint, "Reading your entry…", "Parfait !", error card, legend counts, free-plan footnote) live in a **status strip under the editor**, inside the sheet (see `Design/DESIGN.md` §4).
+- Still open: where the collapsed Assistant lives on phone.
+- **Decided: underline accessibility.** One 2px solid underline in the category colour (5px offset), and every correction card carries a text label (Grammar / Spelling / Phrasing), so colour is never the only signal. Phrasing uses amber `#B45309` instead of yellow to pass contrast. See `Design/DESIGN.md` §2 and §7.
 
 **Blocks other users signing up**
 - Per-user daily check limit, custom SMTP, short privacy note, delete account working
 - Name/domain check for "Plumette" before buying a domain
 
 **UI and styling**
-- Further UI components (e.g. shadcn/ui) and design tokens: **v1**, after the mood board. Tailwind CSS itself is already installed (added in v0)
+- **Decided:** design tokens are **in scope now**. The mood board is done: `Design/DESIGN.md` and `Design/Plumette UI design.pdf`. Tokens go in an `@theme` block in `src/index.css` (Tailwind v4, installed in v0). Further UI components (shadcn/ui, Lucide) are added one at a time, when a story first needs them.
 
 ## 7. Later: payments (not v1)
 - Stripe checkout and webhooks set `profiles.plan` automatically instead of by hand.
