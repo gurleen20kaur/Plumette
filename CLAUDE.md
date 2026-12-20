@@ -21,7 +21,7 @@ I am building this to **become a better engineer who uses AI as a tool**, not to
 2. **Small, feature-focused changes.** One feature branch per user story. Touch only what the task needs. No over-engineering.
 3. **Explain what you did and why** after every change: the approach, the options you considered (pros/cons), and why you chose this one. Use a diagram when it helps.
 4. **We move on only when I can explain the code.** Run `/quiz` after each change when I ask.
-5. **Never commit or push.** I review the diff, write the commit message myself, check it with `/check-commit`, and commit. (Enforced in `.claude/settings.json`.)
+5. **Claude may commit and push when I ask.** Commit only changes I have approved, with a Conventional Commits message. Never force-push.
 6. If a requirement is unclear or conflicts with `ARCHITECTURE.md`, **ask. Don't guess.**
 
 ## Stack
