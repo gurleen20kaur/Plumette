@@ -85,10 +85,10 @@ Apply to the app root on every view (including auth).
 
 - Tabs are real links with vertical text: Entries, Vocab, Profile, Settings, Assistant · soon (disabled, dashed border). The **Corrections** tab is not in v1 (see below).
 - Active tab: sheet colour, 61px wide, overlaps the sheet edge; inactive 52px wide, own colour, slight offset shadow.
-- Editor page: sheet (journal) on the left, **Assistant panel** on the right (360-400px). It holds **only the Assistant**, no correction cards. In v1 the Assistant is a placeholder ("Coming after v1"), so the panel is **collapsed by default**; a toggle opens and closes it, and when it is collapsed the sheet **grows to fill the space**.
+- Editor page: the sheet (journal) **fills the width**. **No right-hand panel in v1 (decided).** Showing each correction in the text, in a side panel and on a Corrections page was redundant, so corrections live only in the pop-up. The panel (360-400px) comes back only when the Assistant is built (after v1), and holds only the Assistant.
 - **Corrections are read in a pop-up** on the underline itself (see Editor, §4).
 
-**Phone (390 × 844).** Vertical tabs **stay on the left**, narrower (32-38px wide). Tapping an underline opens the correction pop-up. Accent keys become a horizontal scroll row. Save entry / Check writing sit side by side. Tablet falls between: keep the sidebar left. **Open:** where the collapsed Assistant panel lives on phone and tablet.
+**Phone (390 × 844).** Vertical tabs **stay on the left**, narrower (32-38px wide). Tapping an underline opens the correction pop-up. Accent keys become a horizontal scroll row. Save entry / Check writing sit side by side. Tablet falls between: keep the sidebar left. Where the Assistant panel lives on phone and tablet is decided when the Assistant is built.
 
 **Decided: one place for saved corrections.** There is no separate "starred corrections" list and no all-entries Corrections page in v1. Saving a correction from the pop-up puts it in **Vocab**, which is the learner's saved list (vocab copies its data, so it survives re-checks). Saving arbitrary words that aren't corrections stays out of v1.
 
@@ -112,7 +112,7 @@ Apply to the app root on every view (including auth).
 - Correction underlines (TipTap decorations, see §8): 2px underline in category colour, 5px offset; while its pop-up is open, tinted background.
 - **Correction pop-up:** opens on **hover on desktop**, **tap on phone**. It stays open while the pointer moves from the underline into the pop-up (so its buttons can be clicked), and keyboard users can open it too (§7). Contents (styled like the old selected card: 2px category-colour border, cream surface, radius 12px): category + subtype label (e.g. "Grammar · Agreement"), original → suggestion, explanation, italic example *(not in v1 `corrections` table — possible pro extra, `ARCHITECTURE.md` §7)*, **Save to vocab** (turns into "Already saved" when it is in vocab). Where two underlines overlap, the pop-up lists both.
 - Footer: word count ("**65** words"), status ("Saved just now" / "Unsaved changes"), **Autosave** switch; Accents grid; **Save entry** (secondary) and **Check writing** (primary) stacked, 176px wide.
-- Assistant panel: collapsible, collapsed by default, mock chat labelled "Coming after v1". Not functional in v1. No segmented tabs, legend chips, "Five things to look at" heading or correction cards any more.
+- **No Assistant panel in v1** (see §3). The board's right panel (segmented tabs, legend chips, "Five things to look at" heading, correction cards) is not built.
 - **Check status strip (decided):** the check messages that used to live in the right panel now sit in a **status strip under the editor**, inside the sheet, just above the footer (word count, Save entry, Check writing). It shows one state at a time: the §5 "Panel: …" messages (too short, checking, "Parfait !", check failed), and after a successful check the legend counts (Grammar 2, Spelling 1, Phrasing 2) plus the free-plan footnote ("Free plan · explanations for the first 5 corrections per check. Go Pro for unlimited."). It is a live region (`role=status aria-live=polite`; `role=alert` for the error). Exact spacing and sizes aren't drawn yet: reuse the card tokens (§2) and keep it compact so it doesn't push the text down much.
 - **No "Apply fix" button in v1.**
 
@@ -144,9 +144,9 @@ The boards draw some of these messages in the old right panel ("Panel: …"). Th
 - Free plan: explanations for the first **5 corrections per check**; others show the correction without the explanation.
 - Vocab dedupe: saving a correction already in vocab shows "Already saved".
 - Deleting an entry sets `vocab.source_entry_id` to null so saved vocab survives.
-- Autosave is on by default (Settings) and can be toggled per editor.
+- Autosave is on by default and can be toggled per editor. It saves **5 seconds after typing stops** (decided). **Save entry** stays, for saving right away. Remembering the on/off choice belongs to Settings (later). See `ARCHITECTURE.md` §6.
 - UI language is English; journal content is French.
-- **Out of v1 (do not build):** Apply fix, streaks, public feed, phrase helper, CEFR scoring, the Assistant chatbot (placeholder only), the all-entries Corrections page, a separate starred-corrections list, saving words that aren't corrections to vocab.
+- **Out of v1 (do not build):** Apply fix, streaks, public feed, phrase helper, CEFR scoring, the Assistant chatbot (only the disabled "Assistant · soon" tab), the all-entries Corrections page, a separate starred-corrections list, saving words that aren't corrections to vocab.
 - **Drawn but beyond v1 scope. Confirm with Gurleen before building:** entries search, text size and accent-keyboard settings, change email, Upgrade to Pro.
 
 ## 7. Accessibility
@@ -158,7 +158,7 @@ The boards draw some of these messages in the old right panel ("Panel: …"). Th
 - Text/background contrast ≥ 4.5:1; amber for Phrasing exists for this reason.
 - Minimum tap target 44px (accent keys are 40px; keep gap 6px).
 - `prefers-reduced-motion` disables spinner and shimmer.
-- Icon buttons need `aria-label` (trash: "Delete entry", Assistant toggle: "Show assistant" / "Hide assistant").
+- Icon buttons need `aria-label` (trash: "Delete entry").
 
 ## 8. Implementation mapping
 
