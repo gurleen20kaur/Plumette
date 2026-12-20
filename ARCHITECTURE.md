@@ -100,14 +100,86 @@ Created automatically by a **trigger on auth.users insert**.
 |---|---|---|
 | id | uuid PK | default gen_random_uuid() |
 | user_id | uuid | references profiles.id on delete cascade |
-| title | text | nullable |
-| content | text | not null |
-| word_count | integer | for the entry list; split on whitespace |
-| checked_at | timestamptz | nullable. Set after a check; **cleared by any save (Save button or autosave) that changes content** |
+| title | text | nullable, at most 200 characters (check constraint) |
+| content | text | not null, 0–20,000 characters (check constraint, ~3,000 words) |
+| word_count | integer | **generated column**, computed by Postgres from `content` on every write; nobody can set it. Rule below |
+| content_version | integer | not null, default 1. Incremented by trigger **only when `content` really changes** (ignoring extra whitespace). Protected by column privileges |
+| checked_version | integer | nullable. **Version of `content` that the last check read**, set only by the check RPC. null = never checked. Check constraint: `checked_version is null or checked_version <= content_version` |
+| checked_at | timestamptz | nullable. **Time of the last check**, set only by the check RPC (for display, e.g. "checked 2 h ago"). null = never checked |
+| is_stale | boolean | **generated column**: `checked_version is not null and content_version > checked_version`. `false` when never checked; the browser never compares timestamps |
 | created_at | timestamptz | default now() |
-| updated_at | timestamptz | kept current by trigger |
+| updated_at | timestamptz | "last edited": bumped by trigger using `clock_timestamp()` **only when `content` really changes** (not by identical saves, not by the check, not by extra spaces or line breaks, not by title changes; see "What counts as a change") |
 
-No `status` column: `checked_at` set = corrections match the text (show underlines); null = show "Text changed, check again". Any edit clears all underlines.
+No `status` column. The state comes straight from the database columns (never from comparing timestamps in JavaScript, which truncates microseconds to milliseconds and turns `null` into 1970):
+| State | Rule | Screen |
+|---|---|---|
+| Never checked | `checked_version` is null (`is_stale` is `false`) | No underlines |
+| Fresh | `checked_version` is not null and `is_stale` is `false` | Show underlines |
+| Stale | `is_stale` is `true` (`content_version > checked_version`) | Keep the underlines still found in the text (see below), "Text changed, check again" |
+
+**Underlines after an edit (decided):** they stay until the next check. Every time the entry is shown (and while typing), the browser looks for each correction's `context` sentence in the current text (§4):
+- sentence still there → its underline stays, on the right letters, because positions are recomputed
+- sentence changed (e.g. `le maison` fixed to `la maison`, or any other word in that sentence edited) → that underline disappears
+
+*Known limit:* a correction can depend on a **different** sentence. In `J'ai acheté une voiture. Je l'ai lavé.`, "lavé → lavée" depends on "une voiture". If the learner changes that to "un vélo", the underline on "lavé" stays (its sentence didn't change) but the advice is now out of date. It's on the right word, but the AI saw the old text. The "Text changed, check again" note covers this.
+
+**How edits are detected (decided):** one `before update` trigger on `entries` (`handle_entry_edit`) compares the new `content` with the old one (ignoring extra whitespace, see below):
+- `content` changed → `updated_at := clock_timestamp()` and `content_version := old.content_version + 1`
+- nothing changed (identical save, only extra whitespace, or a title-only change including `""` vs `null`) → `updated_at` and `content_version` stay as they were
+- the check RPC sets only `checked_at` and `checked_version` → `updated_at` and `content_version` stay as they were
+
+It replaces `moddatetime` for `entries`, which would bump `updated_at` on every update. It lives in the database, so every save path (Save button, autosave, a direct API call) follows the rule. The `corrections` rows are **not** deleted by an edit: they stay until the next check replaces them.
+
+- *Why integer versions + `is_stale` instead of comparing timestamps:* `clock_timestamp()` fixes Postgres's frozen transaction clock (`now()`) so `updated_at` advances even inside a single transaction or SQL test. Still, timestamps alone can tie within the same microsecond, drift under clock jumps, or lose precision in JavaScript (`Date` only has milliseconds, and `new Date(null)` is 1970). Comparing `content_version > checked_version` in a generated `is_stale` column removes all clock issues and also fixes the edit-during-a-check race.
+- *Rejected:* setting `checked_at` to null on every edit. It works, but loses the time of the last check.
+- **UI:** **Save** is disabled until the first real change (see below) and again once saved. The button is for the user; the trigger is what protects autosave, retries and direct API calls.
+- *Must hold (test once the trigger exists):*
+  1. Save, then check → fresh (`is_stale` is `false`, `checked_version = content_version`).
+  2. Change one word and save → stale (`is_stale` is `true`, `updated_at` advances even in the same transaction, `content_version` increments).
+  3. Save the identical text again (e.g. autosave) → `updated_at` and `content_version` don't move, stays fresh.
+  4. Change only the title (including `null` ↔ `""`) → `updated_at` and `content_version` don't move, stays fresh (and renaming doesn't reorder the entry list).
+  5. Add only extra spaces or line breaks (including `U+00A0`, `U+202F`, `U+2009`) and save → `updated_at` and `content_version` don't move, stays fresh.
+  6. Edit while a check is running (check RPC writes the older `content_version` it read) → `is_stale` is `true`.
+
+**What counts as a change (decided):**
+| Edit, starting from `Je suis allé.` | Counts? |
+|---|---|
+| A space at the start: ` Je suis allé.` | No |
+| Spaces at the end: `Je suis allé.  ` | No |
+| A doubled space: `Je suis  allé.` | No |
+| Type a character, then delete it | No (the text is back to the saved one) |
+| Remove the space between two words: `Je suisallé.` | **Yes** |
+| Any added, removed or changed letter or punctuation | **Yes** |
+| A line break (Enter) between words or at the start/end: `Je suis` ↵ `allé.` | No |
+| A line break inside a word: `al` ↵ `lé` | **Yes** (it splits a word, the way removing a space joins two) |
+
+**The rule:** two versions of the text are the same if they match after turning every run of whitespace into one space and trimming both ends. Whitespace = spaces, tabs, line breaks and the three French spaces (`U+00A0` no-break, `U+202F` narrow no-break, `U+2009` thin — the same list as the word count). It applies to **content** only; title changes never count as a content edit (and avoid `""` vs `null` false positives). Side effect: renaming an entry does not move it to the top of the `updated_at desc` list.
+
+- **Applies in both places, with one rule:** the **Save** button stays disabled, and the trigger leaves `updated_at` alone. Like the word count, the SQL and the browser version must match, and a test keeps them in step.
+- **Database: built.** `handle_entry_edit` compares the two versions this way.
+- **Browser: not written yet.** The Save button needs a helper with the same rule, next to `countWords()` in `src/features/entries/`.
+- *Why ignoring extra spaces is safe:* underline positions are recomputed from the current text every time the entry is shown, and matching already turns repeated whitespace into one space (§4). Extra spaces can't move an underline onto the wrong letters. If positions were stored, this rule would break them.
+
+**Two limits, two places (decided):**
+| Limit | Protects | Enforced in |
+|---|---|---|
+| Save: content 0–20,000 characters, title ≤ 200 | Storage (no 50 MB entries through the API) | Database check constraints |
+| Check: 30–1000 words | AI cost and useful feedback | `check-entry` edge function (+ button disabled under 30) |
+
+The minimum for **saving is 0**: a draft of any length must save, or autosave would throw away the first sentences.
+
+**Word count lives in two places, with one rule (decided):**
+- **Browser:** a live count under the editor, updated as you type (the database only sees text after a save).
+- **Database:** `word_count`, the **official** count. The check limit is enforced against this one, never against a number the browser sends.
+- **The rule, for both:** split on spaces, tabs, newlines and the three French spaces (`U+00A0` no-break, `U+202F` narrow no-break, `U+2009` thin), keep only pieces that contain at least one letter or digit (so standalone punctuation like `!`, `?`, `:`, `;`, `«`, `»`, `—`, `…` does not count as a word), and count what's left. Both character lists are written out explicitly — not `\s`, `\p{L}`, or `[[:alnum:]]` — because `\s` differs between JavaScript and Postgres, Postgres regexes do not support `\p{L}`, and `[[:alnum:]]` depends on server locale.
+  - Whitespace: `[ \t\n\r\f\v\u00a0\u202f\u2009]`
+  - Letter or digit: `[0-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f]` (ASCII + Latin-1 letters + Latin Extended-A, covering French accents and `œ`/`Œ`/`Ÿ`; excludes `×` and `÷`)
+  - In SQL (`regexp_count`, Postgres 15+, immutable):
+    `regexp_count(content, '[^ \t\n\r\f\v\u00a0\u202f\u20090-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f]*[0-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f][^ \t\n\r\f\v\u00a0\u202f\u2009]*')`
+  - Browser version: `countWords()` in `src/features/entries/wordCount.ts` (not TipTap's built-in counter).
+- **Keeping them in step:** a test feeds the same tricky texts to both (trailing newline, tabs, empty text, French spaces including thin space `U+2009`, standalone punctuation and guillemets as in `« Bonjour ! »`, accented letters and ligatures, numbers, elisions like `l'homme`) and checks the numbers match.
+  - Browser: [src/features/entries/wordCount.test.ts](src/features/entries/wordCount.test.ts)
+  - Database: [supabase/tests/word_count_test.sql](supabase/tests/word_count_test.sql) (run in the Supabase SQL Editor or local Postgres)
 
 ### corrections
 | Column | Type | Notes |
@@ -120,8 +192,7 @@ No `status` column: `checked_at` set = corrections match the text (show underlin
 | original_text | text | not null |
 | suggested_text | text | not null |
 | explanation | text | nullable, one sentence, English |
-| start_offset | integer | computed by our code, not the AI |
-| end_offset | integer | computed by our code, not the AI |
+| context | text | not null. The sentence around `original_text`, as the AI returned it. Used to find the right spot in the text (§4). No positions are stored |
 | created_at | timestamptz | |
 
 Re-checking replaces all corrections for an entry **in one transaction** (Postgres function called via RPC).
@@ -159,14 +230,14 @@ Unique `(user_id, original_text, suggested_text)` blocks double saves. Vocab cop
   Only the service role (edge functions, later the Stripe webhook) can change `plan`. Any new profile column is **not** user-editable until it's added to that grant.
 - Testable criteria: a user cannot read or change another user's rows, cannot set their own `plan`, and cannot insert corrections, even by calling the API directly.
 - Indexes: `entries(user_id, updated_at desc)`, `corrections(entry_id)`, `vocab(user_id)`
-- Triggers: create profile on signup; `moddatetime` for `updated_at`
+- Triggers: create profile on signup; `moddatetime` for `profiles.updated_at`; `handle_entry_edit` for `entries` (see entries above)
 
 ## 4. AI contract
 
 ### Request
 The `check-entry` edge function:
 1. Verifies the user's JWT and that they own the entry
-2. **Rechecks 30–1000 words** (never trust the disabled button)
+2. **Rechecks 30–1000 words** using `entries.word_count` from the database (never trust the disabled button or a count sent by the browser)
 3. Calls Claude with structured output / tool use so the response must be valid JSON
 
 ### Prompt rules
@@ -205,7 +276,11 @@ Gender is a **grammar** subtype and is named in the pop-up.
 }
 ```
 
-**No character offsets from the AI** (models count characters badly). Our code finds `context` in the entry, then `original_text` inside it, and stores `start_offset`/`end_offset`. `context` is not stored.
+**No character positions from the AI** (models count characters badly), **and none stored (decided)**. The AI returns `original_text` plus `context`, the sentence around it, and both are stored. Matching runs in two places, with the same code:
+- **Browser, every time the entry is shown:** find `context` in the current text, then `original_text` inside it, and draw the underline there. Positions are recomputed each time, never saved.
+- **Edge function, once per check:** run the same matching to drop items that aren't found (see Validation) and to put corrections in text order (needed for the free plan's first 5).
+
+*Why recompute instead of storing positions:* stored positions only fit the exact text they were computed from. One leading space shifts every letter, so stored positions would underline the wrong letters. Recomputing finds the phrase wherever it sits now. Cost: `context` must be stored, and the matching code runs in both the browser and the edge function (how they share it: §6).
 
 ### Matching: normalize French text first
 Before comparing the AI's text with the entry, normalize **both** strings the same way:
@@ -213,7 +288,7 @@ Before comparing the AI's text with the entry, normalize **both** strings the sa
 - Non-breaking / narrow spaces (French puts them before `! ? : ;` and inside `« »`) → a normal space
 - Repeated whitespace → a single space
 
-Offsets must still point into the **original** entry text, so keep a map from normalized positions back to original positions. Without this step, corrections silently fail to underline for real users.
+The positions the browser draws must still point into the **original** entry text (the one on screen), so keep a map from normalized positions back to original positions. Without this step, corrections silently fail to underline for real users.
 
 ### Overlapping spans
 Two errors can share text (rule: they're separate corrections). If a click or hover lands where two underlines overlap, the pop-up lists both.
@@ -237,9 +312,9 @@ Enforced **in the edge function, before saving**: for free users, `explanation` 
 ```
 Click "Check Writing" (enabled at 30+ words)
   → button disabled + spinner
-  → edge function: auth → word limit → Claude → validate → normalize + compute offsets
-  → RPC: replace corrections + set checked_at (one transaction)
-  → render underlines
+  → edge function: auth → read content + content_version → word limit → Claude → validate (normalize + drop items not found in the text)
+  → RPC: replace corrections + set checked_version (the version read above) + checked_at (one transaction)
+  → browser: read is_stale + find each correction in the current text → draw underlines
         ├── zero corrections → "Parfait !"
         └── error/timeout → error message, entry is NOT lost
 ```
@@ -249,12 +324,16 @@ Click "Check Writing" (enabled at 30+ words)
 **Story 1 (entries)**
 - **Decided:** Story 1 ships in two parts. **1a:** TipTap editor (straight away, no plain-textarea step) + **Save button** (no autosave). **1b (next session):** autosave replaces the button.
 - Still open for 1b: debounce length (~1.5s after typing stops?), create the entry row on "New entry" or on first keystroke, how to flush unsaved text when the tab closes, and the "Saving… / Saved / Couldn't save" indicator
-- **Decided:** editor library is **TipTap**. Underlines are **decorations**, not a saved mark: built from the entry's `corrections` rows (each with its text position) whenever the entry opens, and removed when an edit makes the check stale. The `corrections` table is the only source of truth (see `Design/DESIGN.md` §8).
+- **Decided:** editor library is **TipTap**. Underlines are **decorations**, not a saved mark: built from the entry's `corrections` rows every time the entry is shown (and while typing) by matching each correction's `context` sentence in the current text — positions are recomputed, never stored (§4). The `corrections` table is the only source of truth. When an edit makes the check stale, underlines whose `context` sentence is unchanged stay and edited sentences lose their underline, with a "Text changed, check again" note (§3, `Design/DESIGN.md` §8).
 
 **Blocks Story 2 (check)**
-- Where matching runs: in the `check-entry` edge function (offsets saved straight to the DB) or in React (plain text search)
+- **Decided:** matching runs in the browser every time the entry is shown (positions recomputed, never stored), and once in the edge function to validate (§4). Still open: how the browser (Vite) and the edge function (Deno) share one matching module, so the two can't drift apart
 - AI contract tested on ~10 real sample entries in the Claude Console (eval set in `samples/`)
 - Anthropic monthly spend limit set **before the first API call**
+- **Edit during a check (decided):** solved by `content_version` and `checked_version` (§3). The edge function reads `content_version` before calling Claude; the RPC writes that version to `checked_version`. If the user saved a real edit in the meantime, `content_version` is higher, so the generated `is_stale` column immediately reports `true`. Needs a test once Story 2's RPC exists
+- **Title edits and staleness (decided):** only real `content` changes move `updated_at` and `content_version`. Title changes (including `""` vs `null`) never make a check stale, and renaming does not move the entry to the top of the `updated_at desc` list
+- **When Check my writing re-enables after a check:** proposed "more than 5 words added since the last check", to save AI cost. Problem: fixing mistakes (le → la) adds no words, so the learner couldn't recheck their fixes. Alternatives: any real change re-enables it, with a per-user daily check limit enforced in the edge function. Whatever is chosen must also be enforced in `check-entry`, not only by the button
+- Check word limit per plan: idea is `free` up to 1000 words, `pro` higher. Pro still needs a ceiling (unbounded = unbounded AI cost); the 20,000-character save cap (~3,000 words) is one option. Not decided; v1 currently uses 1000 for everyone
 
 **Blocks Story 3 (pop-ups)**
 - **Decided: corrections open in a pop-up**, not in a side panel: hover on desktop, tap on phone, and reachable from the keyboard. The pop-up shows the category label, original → suggestion, explanation and **Save to vocab**. The right-hand panel holds only the Assistant (placeholder in v1), collapsed by default; collapsing it widens the editor. See `Design/DESIGN.md` §3-4.

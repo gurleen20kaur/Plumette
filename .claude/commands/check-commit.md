@@ -36,9 +36,6 @@ Full diff:
 ## Rules
 
 - **First attempt: never rewrite my message** or offer a "suggested version". Point at the problem and ask a guiding question (e.g. "What problem does this solve for the user?"). Only from the second attempt (step 6) do you show a correct message.
-
-## Rules
-
 - Show a correct message only through step 6. Still point at each problem and say why, so I learn the rule, not just the answer.
 - Be honest. If the message is weak, say so plainly.
 - Do not stage, unstage, commit or push anything.
