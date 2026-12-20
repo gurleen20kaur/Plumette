@@ -322,8 +322,13 @@ Click "Check Writing" (enabled at 30+ words)
 ## 6. Open questions (grouped by what they block)
 
 **Story 1 (entries)**
-- **Decided:** Story 1 ships in two parts. **1a:** TipTap editor (straight away, no plain-textarea step) + **Save button** (no autosave). **1b (next session):** autosave replaces the button.
-- Still open for 1b: debounce length (~1.5s after typing stops?), create the entry row on "New entry" or on first keystroke, how to flush unsaved text when the tab closes, and the "Saving… / Saved / Couldn't save" indicator
+- **Decided:** Story 1 builds the TipTap editor with **both** a **Save entry** button and **autosave** (this replaces the earlier "1a Save only, 1b autosave replaces the button" split). Autosave saves **5 seconds after typing stops** while the **Autosave** switch is on (on by default, per editor). Save entry saves right away. Both send only real changes (§3 "What counts as a change").
+- **Decided:** the editor saves **plain text**: one TipTap paragraph per line, no bold or italic. `content` stays plain text, so the word count, the trigger and the matching keep working unchanged.
+- Proposed for autosave, **confirm before the autosave timing is built**:
+  - while typing without a 5-second pause, also save every 30 seconds, so a long burst is never unsaved for long
+  - leaving the editor inside the app saves first; closing the tab with unsaved changes shows the browser's "Leave site?" warning (a page can't reliably finish a save while it closes)
+  - status text: "Unsaved changes" → "Saving…" → "Saved just now", or "Couldn't save" (the next keystroke or Save retries)
+- Built, easy to change: a **new entry is stored on its first save** (`/entries/new` becomes `/entries/:id`), so abandoned blank entries never reach the list.
 - **Decided:** editor library is **TipTap**. Underlines are **decorations**, not a saved mark: built from the entry's `corrections` rows every time the entry is shown (and while typing) by matching each correction's `context` sentence in the current text — positions are recomputed, never stored (§4). The `corrections` table is the only source of truth. When an edit makes the check stale, underlines whose `context` sentence is unchanged stay and edited sentences lose their underline, with a "Text changed, check again" note (§3, `Design/DESIGN.md` §8).
 
 **Blocks Story 2 (check)**
@@ -336,10 +341,10 @@ Click "Check Writing" (enabled at 30+ words)
 - Check word limit per plan: idea is `free` up to 1000 words, `pro` higher. Pro still needs a ceiling (unbounded = unbounded AI cost); the 20,000-character save cap (~3,000 words) is one option. Not decided; v1 currently uses 1000 for everyone
 
 **Blocks Story 3 (pop-ups)**
-- **Decided: corrections open in a pop-up**, not in a side panel: hover on desktop, tap on phone, and reachable from the keyboard. The pop-up shows the category label, original → suggestion, explanation and **Save to vocab**. The right-hand panel holds only the Assistant (placeholder in v1), collapsed by default; collapsing it widens the editor. See `Design/DESIGN.md` §3-4.
+- **Decided: corrections open in a pop-up**, not in a side panel: hover on desktop, tap on phone, and reachable from the keyboard. The pop-up shows the category label, original → suggestion, explanation and **Save to vocab**. **No right-hand panel in v1 (decided):** showing each correction in the text, in a panel and on a page was redundant. The editor sheet is full width; a panel returns only with the Assistant (after v1). See `Design/DESIGN.md` §3-4.
 - **Decided: one saved list.** Saving a correction puts it in **vocab**; there is no separate starred-corrections list and no all-entries Corrections page in v1. Saving arbitrary words stays out of v1 (§1).
 - **Decided:** the check messages (word-limit hint, "Reading your entry…", "Parfait !", error card, legend counts, free-plan footnote) live in a **status strip under the editor**, inside the sheet (see `Design/DESIGN.md` §4).
-- Still open: where the collapsed Assistant lives on phone.
+- Where the Assistant lives on phone is decided when the Assistant is built (after v1).
 - **Decided: underline accessibility.** One 2px solid underline in the category colour (5px offset), and every correction card carries a text label (Grammar / Spelling / Phrasing), so colour is never the only signal. Phrasing uses amber `#B45309` instead of yellow to pass contrast. See `Design/DESIGN.md` §2 and §7.
 
 **Blocks other users signing up**
