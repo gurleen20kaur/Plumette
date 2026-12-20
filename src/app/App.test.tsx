@@ -52,16 +52,62 @@ describe('routing', () => {
     expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull()
   })
 
-  it('sends a signed-in user from /login to home', () => {
+  it('sends a signed-in user from /login to the Entries page', () => {
     renderAt('/login', { session: signedIn, isLoading: false })
 
-    expect(screen.getByText('Signed in as learner@example.com')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Entries' })).toBeTruthy()
   })
 
-  it('sends unknown URLs home', () => {
+  it('sends unknown URLs to the Entries page', () => {
     renderAt('/no-such-page', { session: signedIn, isLoading: false })
 
-    expect(screen.getByText('Signed in as learner@example.com')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Entries' })).toBeTruthy()
+  })
+
+  it('redirects / to the Entries page when signed in', () => {
+    renderAt('/', { session: signedIn, isLoading: false })
+
+    expect(screen.getByRole('heading', { name: 'Entries' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'New entry' })).toBeTruthy()
+  })
+})
+
+describe('app shell', () => {
+  it('marks the Entries tab as the current page', () => {
+    renderAt('/entries', { session: signedIn, isLoading: false })
+
+    const tab = screen.getByRole('link', { name: 'Entries' })
+
+    expect(tab.getAttribute('aria-current')).toBe('page')
+  })
+
+  it.each(['Vocab', 'Profile', 'Settings'])(
+    'shows %s as a disabled tab, not a link',
+    (label) => {
+      renderAt('/entries', { session: signedIn, isLoading: false })
+
+      const nav = screen.getByRole('navigation', { name: 'Main' })
+      const tab = screen
+        .getByText(label, { selector: 'span' })
+        .closest('[aria-disabled]')
+
+      expect(tab?.getAttribute('aria-disabled')).toBe('true')
+      expect(tab?.tagName).toBe('SPAN')
+      expect(nav.contains(tab)).toBe(true)
+      expect(screen.queryByRole('link', { name: new RegExp(label) })).toBeNull()
+    },
+  )
+
+  it('signs the user out from the avatar menu', () => {
+    // Arrange: signed in, on the Entries page
+    renderAt('/entries', { session: signedIn, isLoading: false })
+
+    // Act: open the menu from the avatar button (named by the email's local part), then sign out
+    fireEvent.click(screen.getByRole('button', { name: /learner/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    // Assert
+    expect(supabase.auth.signOut).toHaveBeenCalledTimes(1)
   })
 })
 
