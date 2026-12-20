@@ -25,8 +25,12 @@ create table public.entries (
   -- depends on server locale and matches countWords() in
   -- src/features/entries/wordCount.ts.
   --
-  -- Pattern breakdown (disjoint prefix/core for linear-time matching,
-  -- matches each whitespace-separated word token exactly once):
+  -- Speed: not measured. A very long run of punctuation with no letter in
+  -- it (e.g. thousands of "!" in a row) may be slow to scan. Kept as is
+  -- because real journal entries don't contain that.
+  --
+  -- Pattern breakdown (matches each whitespace-separated word token
+  -- exactly once):
   --   prefix: zero or more non-whitespace, non-letter/digit chars (e.g. "«")
   --   core:   the first letter or digit in the token
   --   suffix: the rest of the token up to whitespace (e.g. "'homme", "!")
