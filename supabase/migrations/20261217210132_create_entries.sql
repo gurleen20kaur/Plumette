@@ -54,7 +54,12 @@ create table public.entries (
     checked_version is not null and content_version > checked_version
   ) stored,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- Defense in depth: stops a future check-RPC bug from writing a
+  -- checked_version ahead of content_version, which would make stale text
+  -- look fresh.
+  constraint entries_checked_version_lte_content_version
+    check (checked_version is null or checked_version <= content_version)
 );
 
 -- 2. Row Level Security: which ROWS a user can touch --------------------------

@@ -104,7 +104,7 @@ Created automatically by a **trigger on auth.users insert**.
 | content | text | not null, 0–20,000 characters (check constraint, ~3,000 words) |
 | word_count | integer | **generated column**, computed by Postgres from `content` on every write; nobody can set it. Rule below |
 | content_version | integer | not null, default 1. Incremented by trigger **only when `content` really changes** (ignoring extra whitespace). Protected by column privileges |
-| checked_version | integer | nullable. **Version of `content` that the last check read**, set only by the check RPC. null = never checked |
+| checked_version | integer | nullable. **Version of `content` that the last check read**, set only by the check RPC. null = never checked. Check constraint: `checked_version is null or checked_version <= content_version` |
 | checked_at | timestamptz | nullable. **Time of the last check**, set only by the check RPC (for display, e.g. "checked 2 h ago"). null = never checked |
 | is_stale | boolean | **generated column**: `checked_version is not null and content_version > checked_version`. `false` when never checked; the browser never compares timestamps |
 | created_at | timestamptz | default now() |
@@ -178,6 +178,8 @@ The minimum for **saving is 0**: a draft of any length must save, or autosave wo
     `regexp_count(content, '[^ \t\n\r\f\v\u00a0\u202f\u20090-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f]*[0-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f][^ \t\n\r\f\v\u00a0\u202f\u2009]*')`
   - Browser version: `countWords()` in `src/features/entries/wordCount.ts` (not TipTap's built-in counter).
 - **Keeping them in step:** a test feeds the same tricky texts to both (trailing newline, tabs, empty text, French spaces including thin space `U+2009`, standalone punctuation and guillemets as in `« Bonjour ! »`, accented letters and ligatures, numbers, elisions like `l'homme`) and checks the numbers match.
+  - Browser: [src/features/entries/wordCount.test.ts](src/features/entries/wordCount.test.ts)
+  - Database: [supabase/tests/word_count_test.sql](supabase/tests/word_count_test.sql) (run in the Supabase SQL Editor or local Postgres)
 
 ### corrections
 | Column | Type | Notes |
@@ -323,6 +325,7 @@ Click "Check Writing" (enabled at 30+ words)
 - **Decided:** Story 1 ships in two parts. **1a:** plain textarea + **Save button** (no autosave). **1b (next session):** autosave replaces the button.
 - Still open for 1b: debounce length (~1.5s after typing stops?), create the entry row on "New entry" or on first keystroke, how to flush unsaved text when the tab closes, and the "Saving… / Saved / Couldn't save" indicator
 - Editor library (TipTap or a plain textarea with an overlay): a plain textarea is enough for 1a; decide before Story 2's underlines
+
 **Blocks Story 2 (check)**
 - **Decided:** matching runs in the browser every time the entry is shown (positions recomputed, never stored), and once in the edge function to validate (§4). Still open: how the browser (Vite) and the edge function (Deno) share one matching module, so the two can't drift apart
 - AI contract tested on ~10 real sample entries in the Claude Console (eval set in `samples/`)
