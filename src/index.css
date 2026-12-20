@@ -118,6 +118,36 @@
 }
 
 /*
+ * Journal lines behind the editor text (Design/DESIGN.md §2): a 1px line
+ * every 31.5px. 31.5px is the body's line-height (1.125rem × 1.75), so the
+ * text sits on the lines: change one and the other must change too.
+ */
+@utility ruled-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 30.5px,
+    rgba(107, 79, 50, 0.13) 30.5px,
+    rgba(107, 79, 50, 0.13) 31.5px
+  );
+}
+
+/*
+ * TipTap's placeholder ("Start writing in French…"): TipTap marks the first
+ * empty paragraph with data-placeholder; this draws it without making it
+ * real text. Muted ink keeps 4.5:1 contrast on the sheet.
+ */
+@layer components {
+  .tiptap p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--color-plumette-muted);
+  }
+}
+
+/*
  * Every view (auth included) sits on the crumpled-paper desk.
  * The grayscale photo is multiplied by a solid beige: white areas take the
  * beige, and every crease keeps its full shadow, so the texture stays defined.
