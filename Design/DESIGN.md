@@ -41,7 +41,7 @@ Cozy, tactile, literary. A paper notebook on a desk: crumpled-paper background o
 | Spelling | `#2F6DB5` | `#E0E7FF` | accent, typo (blue) |
 | Phrasing | `#B45309` | `#FEF3C7` | unnatural, English text (yellow family, rendered amber because true yellow fails contrast) |
 
-Subtypes shown in the correction pop-up: Agreement, Word order, Gender (Grammar); Typo, Accent (Spelling); Unnatural, English text (Phrasing).
+Subtypes shown in the correction pop-up (full list in `ARCHITECTURE.md` §4): Gender, Conjugation, Agreement, Preposition, Article, Tense, Word order (Grammar); Accent, Typo (Spelling); Unnatural, English text (Phrasing).
 
 ### Typography (Google Fonts)
 
@@ -97,7 +97,7 @@ Apply to the app root on every view (including auth).
 | Route | Board | What it shows |
 |---|---|---|
 | `/auth` | `Auth` | Card over a blurred editor. Toggle Sign up / Sign in. Email, password (hint "At least 8 characters."), primary CTA "Create account" / "Sign in". Privacy note: "Your entries are private. Only the text you choose to check is sent to the AI, and you can delete your account at any time." Terms and Privacy links. |
-| `/entries` | `Entries` | Title, "New entry" button, search, chips All / Checked / Needs a check, rows with title, date, word count, excerpt, status pill, trash icon. Footer: "Checked entries keep their corrections until you edit them. Check writing needs 30 to 1,000 words." |
+| `/entries` | `Entries` | Title, "New entry" button, search, chips All / Checked / Needs a check, rows with title, date, word count, excerpt, status pill, trash icon. Footer: "Checked entries keep their corrections until you check them again. Check writing needs 30 to 1,000 words." |
 | `/entries/:id` | `Main` | The editor (below). |
 | `/corrections` | `Corrections` | **Not in v1.** All-entries corrections (board kept for later). |
 | `/vocab` | `Vocab` | Table: Mistake → Correction, Type pill, From entry link, Saved date, remove. Empty state "Aucun mot ici pour l’instant." |
@@ -110,7 +110,7 @@ Apply to the app root on every view (including auth).
 - Title (Lora 28px) + date "mardi 15 décembre 2026" aligned right, hairline below.
 - TipTap body, Lora 1.125rem/1.75, 65ch, on ruled lines, caret in oxblood.
 - Correction underlines (TipTap decorations, see §8): 2px underline in category colour, 5px offset; while its pop-up is open, tinted background.
-- **Correction pop-up:** opens on **hover on desktop**, **tap on phone**. It stays open while the pointer moves from the underline into the pop-up (so its buttons can be clicked), and keyboard users can open it too (§7). Contents (styled like the old selected card: 2px category-colour border, cream surface, radius 12px): category + subtype label (e.g. "Grammar · Agreement"), original → suggestion, explanation, italic example, **Save to vocab** (turns into "Already saved" when it is in vocab). Where two underlines overlap, the pop-up lists both.
+- **Correction pop-up:** opens on **hover on desktop**, **tap on phone**. It stays open while the pointer moves from the underline into the pop-up (so its buttons can be clicked), and keyboard users can open it too (§7). Contents (styled like the old selected card: 2px category-colour border, cream surface, radius 12px): category + subtype label (e.g. "Grammar · Agreement"), original → suggestion, explanation, italic example *(not in v1 `corrections` table — possible pro extra, `ARCHITECTURE.md` §7)*, **Save to vocab** (turns into "Already saved" when it is in vocab). Where two underlines overlap, the pop-up lists both.
 - Footer: word count ("**65** words"), status ("Saved just now" / "Unsaved changes"), **Autosave** switch; Accents grid; **Save entry** (secondary) and **Check writing** (primary) stacked, 176px wide.
 - Assistant panel: collapsible, collapsed by default, mock chat labelled "Coming after v1". Not functional in v1. No segmented tabs, legend chips, "Five things to look at" heading or correction cards any more.
 - **Check status strip (decided):** the check messages that used to live in the right panel now sit in a **status strip under the editor**, inside the sheet, just above the footer (word count, Save entry, Check writing). It shows one state at a time: the §5 "Panel: …" messages (too short, checking, "Parfait !", check failed), and after a successful check the legend counts (Grammar 2, Spelling 1, Phrasing 2) plus the free-plan footnote ("Free plan · explanations for the first 5 corrections per check. Go Pro for unlimited."). It is a live region (`role=status aria-live=polite`; `role=alert` for the error). Exact spacing and sizes aren't drawn yet: reuse the card tokens (§2) and keep it compact so it doesn't push the text down much.
@@ -137,8 +137,8 @@ The boards draw some of these messages in the old right panel ("Panel: …"). Th
 
 ## 6. Behaviour rules (from CLAUDE.md and our decisions)
 
-- Check writing: **30 to 1,000 words**, words counted by splitting on spaces. Disabled outside that range.
-- The **latest check replaces the previous one** for that entry. Editing an entry makes its corrections **stale** and hides them until re-checked.
+- Check writing: **30 to 1,000 words**, counted with the shared rule in `ARCHITECTURE.md` §3 (split on spaces, tabs, newlines, and French spaces `U+00A0` / `U+202F` / `U+2009`; count only pieces with at least one letter or digit). The browser shows a live preview; the database `entries.word_count` column is official. Disabled outside that range.
+- The **latest check replaces the previous one** for that entry. Editing an entry makes its check **stale** (`is_stale = true`), but `corrections` rows stay until the next check replaces them. Underlines whose `context` sentence is still in the text stay in place; any underline whose sentence was edited disappears. Show a "Text changed, check again" note. (See `ARCHITECTURE.md` §3.)
 - A check error **never loses the entry**; save before sending to the model.
 - "Parfait !" when there are no mistakes.
 - Free plan: explanations for the first **5 corrections per check**; others show the correction without the explanation.
@@ -165,7 +165,7 @@ The boards draw some of these messages in the old right panel ("Panel: …"). Th
 - **Icons (Lucide):** quill → `Feather`; new entry / check writing → `PenLine`; save entry → `Bookmark`; delete → `Trash2`; search → `Search`; close → `X`; error → `CircleAlert`; success → `Check`; spinner → `Loader2` (spin).
 - **shadcn/ui + Radix:** Button (variants primary / secondary / destructive), Input, Select, Switch, Dialog, Popover (correction pop-up), Tooltip, Badge (pills/chips), Toggle Group (text size). shadcn copies each component's code into the repo, so it is ours to edit and restyle with the tokens below.
 - **tweakcn:** visual editor for the shadcn theme. Use it only to preview; the token values in §2 stay the source of truth.
-- **TipTap:** correction underlines are **decorations** (a ProseMirror plugin), not a Mark, so they are never saved into the entry body. They are built from the entry's rows in `corrections` (each needs its text position) every time the entry opens. The `corrections` table is the only source of truth. Editing the entry marks it stale and removes the decorations (§6).
+- **TipTap:** correction underlines are **decorations** (a ProseMirror plugin), not a Mark, so they are never saved into the entry body. They are built from the entry's rows in `corrections` every time the entry is shown (and while typing) by matching each correction's `context` sentence in the current text — positions are recomputed, never stored (`ARCHITECTURE.md` §4). The `corrections` table is the only source of truth. When an edit makes the check stale, underlines whose `context` sentence is unchanged stay and edited sentences lose their underline, with a "Text changed, check again" note (§6).
 - **Tailwind v4 (`@theme` in `src/index.css`):** the variable's namespace decides the utility it creates. Colour tokens as `--color-plumette-*` (e.g. `--color-plumette-oxblood: #7B2D26;` → `bg-plumette-oxblood`, `text-plumette-oxblood`), fonts `--font-serif` = Lora and `--font-sans` = DM Sans (→ `font-serif`, `font-sans`), shadows `--shadow-press` (3px hard) and `--shadow-sheet` (stacked pages) (→ `shadow-press`, `shadow-sheet`).
   ```css
   @import 'tailwindcss';
@@ -176,7 +176,7 @@ The boards draw some of these messages in the old right panel ("Panel: …"). Th
     --shadow-press: 0 3px 0 #4f1b17;
   }
   ```
-- **Data (matches drafts):** `entries(id, user_id, title, body, word_count, checked_at, updated_at)`, `corrections(id, entry_id, category, subtype, original, suggestion, explanation, example)`, `vocab(id, user_id, original, suggestion, category, subtype, source_entry_id null on delete)`.
+- **Data (matches `ARCHITECTURE.md` §3 & migrations; wins over draft names):** `entries(id, user_id, title, content, word_count, content_version, checked_version, checked_at, is_stale, created_at, updated_at)`, `corrections(id, entry_id, user_id, category, subtype, original_text, suggested_text, explanation, context, created_at)` (no `example` column in v1), `vocab(id, user_id, source_entry_id, source_correction_id, original_text, suggested_text, category, subtype, created_at)`.
 
 ## 9. File map and verification
 
