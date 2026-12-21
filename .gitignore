@@ -28,6 +28,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Understand-Anything knowledge graph (local analysis output)
+.ua/
+
 # Secrets
 .env
 .env.*
